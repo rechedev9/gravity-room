@@ -11,7 +11,6 @@ interface ShortcutRow {
 }
 
 const SHORTCUTS: readonly ShortcutRow[] = [
-  { to: '/app', labelKey: 'navigation.home', hintKey: 'profile.more.home_hint', Icon: HomeIcon },
   {
     to: '/app/insights',
     labelKey: 'navigation.insights',
@@ -19,12 +18,10 @@ const SHORTCUTS: readonly ShortcutRow[] = [
     Icon: InsightsIcon,
     guestHidden: true,
   },
+  { to: '/app', labelKey: 'navigation.home', hintKey: 'profile.more.home_hint', Icon: HomeIcon },
 ];
 
-/**
- * Destinations that have no tab on the phone bar (Home and Insights). The sidebar already
- * lists them on desktop, so this group is phone-only.
- */
+/** On desktop the sidebar already links to Home and Insights. */
 export function ProfileShortcuts({ isGuest }: { readonly isGuest: boolean }): React.ReactNode {
   const { t } = useTranslation();
   const rows = SHORTCUTS.filter((row) => !(row.guestHidden && isGuest));

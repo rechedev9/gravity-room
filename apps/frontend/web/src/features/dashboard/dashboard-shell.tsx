@@ -1,11 +1,7 @@
 import { StaggerContainer, StaggerItem } from '@/lib/motion-primitives';
 
 interface DashboardShellProps {
-  /**
-   * Optional onboarding row (mentor tour widget + home zone hint) pinned above
-   * the hero. Rendered as a bare flex child, so when its contents return null
-   * (the common, already-dismissed case) it collapses to nothing, no stray gap.
-   */
+  /** Optional tutorial below the primary action, with no wrapper when dismissed. */
   readonly mentor?: React.ReactNode;
   readonly hero: React.ReactNode;
   /** Omit for a pristine user: the hero already owns the day-one message. */
@@ -31,8 +27,8 @@ export function DashboardShell({
 }: DashboardShellProps): React.ReactNode {
   return (
     <StaggerContainer className="flex flex-col gap-6 max-w-5xl mx-auto px-5 sm:px-6 py-6">
-      {mentor}
       <StaggerItem>{hero}</StaggerItem>
+      {mentor}
       {kpi != null ? <StaggerItem>{kpi}</StaggerItem> : null}
       {guide != null ? <StaggerItem>{guide}</StaggerItem> : null}
       {heatmap != null ? <StaggerItem>{heatmap}</StaggerItem> : null}

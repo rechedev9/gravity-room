@@ -8,6 +8,7 @@ import {
 } from '@gzclp/domain';
 
 import {
+  parseStartingWeight,
   startingChoiceFields,
   startingWeightFields,
   validateStartingWeights,
@@ -67,6 +68,11 @@ export function StartingWeightsSheet({
   }
   const current = definition && draft?.definitionId === definition.id ? draft : null;
 
+  const defaultCount =
+    current?.fields.filter(
+      (field) => parseStartingWeight(current.values[field.key] ?? '') === field.defaultValue
+    ).length ?? 0;
+
   function submit(): void {
     if (!definition || !current) return;
     const validation = validateStartingWeights(current.fields, current.values);
@@ -92,6 +98,11 @@ export function StartingWeightsSheet({
               {error}
             </Text>
           ) : null}
+          {defaultCount > 0 && (
+            <Text accessibilityLiveRegion="polite" style={styles.summary}>
+              {t('starting_weights.defaults', { count: defaultCount })}
+            </Text>
+          )}
           <Button variant="primary" isLoading={busy} onPress={submit}>
             {t('starting_weights.confirm')}
           </Button>
@@ -163,12 +174,16 @@ export function StartingWeightsSheet({
               );
             }
             if (!field) return null;
+            const value = current.values[field.key] ?? '';
+            const parsed = parseStartingWeight(value);
+            const isDefault = parsed === field.defaultValue;
             return (
               <View key={field.key} style={styles.field}>
                 {headingNode}
                 <TextInput
                   label={field.label}
-                  value={current.values[field.key] ?? ''}
+                  value={value}
+                  accessibilityHint={isDefault ? t('starting_weights.default_hint') : undefined}
                   onChangeText={(text) =>
                     setDraft({ ...current, values: { ...current.values, [field.key]: text } })
                   }
@@ -185,6 +200,14 @@ export function StartingWeightsSheet({
                     : {})}
                 />
                 <Text style={styles.hint}>
+                  {parsed !== null && !issue && (
+                    <Text style={isDefault ? styles.defaultValue : styles.editedValue}>
+                      {isDefault
+                        ? t('starting_weights.default_label')
+                        : t('starting_weights.edited_label')}
+                      {' · '}
+                    </Text>
+                  )}
                   {field.hint ??
                     t('starting_weights.hint', { min: Math.max(field.min, 0), step: field.step })}
                 </Text>
@@ -218,5 +241,8 @@ const styles = StyleSheet.create({
   intro: { ...type.body },
   field: { gap: 4 },
   hint: { ...type.meta, color: colors.textMuted },
+  defaultValue: { ...type.meta, color: colors.accent },
+  editedValue: { ...type.meta, color: colors.textPrimary },
+  summary: { ...type.meta, color: colors.textSecondary, textAlign: 'center' },
   error: { ...type.body, color: colors.textError },
 });

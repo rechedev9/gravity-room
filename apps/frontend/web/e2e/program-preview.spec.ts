@@ -1,9 +1,7 @@
 import { test, expect } from '@playwright/test';
 
-// ---------------------------------------------------------------------------
 // 4.2 — Route and rendering (REQ-ROUTE-001, REQ-ROUTE-003, REQ-ROUTE-004,
 //        REQ-ROUTE-007, REQ-ROUTE-008)
-// ---------------------------------------------------------------------------
 
 test.describe('Program preview — route and rendering', () => {
   test.beforeEach(async ({ page }) => {
@@ -35,9 +33,7 @@ test.describe('Program preview — route and rendering', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
 // 4.3 — Interactivity (REQ-ROUTE-005, REQ-ROUTE-006, REQ-ROUTE-009)
-// ---------------------------------------------------------------------------
 
 test.describe('Program preview — interactivity', () => {
   test.beforeEach(async ({ page }) => {
@@ -83,25 +79,39 @@ test.describe('Program preview — interactivity', () => {
     await expect(page.getByText('Crea una cuenta para registrar tu progreso')).toBeVisible();
   });
 
-  test('pass/fail buttons are no-ops on preview (no state change)', async ({ page }) => {
-    // Detailed (set-first) is the default view and hides the whole-slot
-    // pass/fail control until a result exists (detailed-day-view.tsx); switch
-    // to compact to reach the shared ✓/✗ affordance.
-    await page.getByRole('button', { name: 'Cambiar a vista compacta' }).click();
+  test('sample shows sets without editable fields or logging actions in either view', async ({
+    page,
+  }) => {
+    const sample = page.getByRole('region', { name: 'Ejemplo de entrenamiento' });
+    await expect(sample.getByRole('table').first()).toBeVisible();
+    await expect(sample.locator('[data-slot-id] :is(button,input)')).toHaveCount(0);
+    await sample.getByRole('button', { name: 'Siguiente día' }).click();
+    await sample.getByRole('button', { name: 'Cambiar a vista compacta' }).click();
+    await expect(sample.getByRole('heading', { name: 'Press Militar' })).toBeVisible();
+    await expect(sample.getByRole('table')).toHaveCount(0);
+    await expect(sample.locator('[data-slot-id] :is(button,input)')).toHaveCount(0);
+  });
 
-    const passBtn = page.getByRole('button', { name: /Marcar .+ éxito/ }).first();
-    await passBtn.click();
-
-    // No undo button should appear (preview is read-only)
-    await expect(page.getByRole('button', { name: 'Deshacer' })).not.toBeVisible({
-      timeout: 2_000,
-    });
+  test('long schedules share their week selection with the sample, including the final partial week', async ({
+    page,
+  }) => {
+    await page.goto('/programs/caparazon-de-tortuga');
+    const overview = page
+      .locator('section')
+      .filter({ has: page.getByRole('heading', { name: 'Cómo funciona' }) })
+      .last();
+    await expect(overview.getByRole('article')).toHaveCount(3);
+    await overview.getByRole('combobox').selectOption({ index: 66 });
+    await expect(overview.getByRole('article')).toHaveCount(2);
+    await expect(overview.getByRole('article').last()).toContainText('200');
+    await page.getByRole('link', { name: 'Ver ejemplo de entrenamiento' }).click();
+    const sample = page.getByRole('region', { name: 'Ejemplo de entrenamiento' });
+    await expect(sample.getByRole('heading').first()).toBeInViewport();
+    await expect(sample.getByText('Día 199', { exact: true }).first()).toBeVisible();
   });
 });
 
-// ---------------------------------------------------------------------------
 // 4.4 — Landing page links (REQ-LANDING-001, REQ-LANDING-002)
-// ---------------------------------------------------------------------------
 
 test.describe('Program preview — landing page links', () => {
   test('catalog cards have links to /programs/:id', async ({ page }) => {

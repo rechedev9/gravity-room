@@ -363,7 +363,12 @@ describe('ProgramsScreen', () => {
     const input = await screen.findByLabelText('Squat');
     expect(input.props.value).toBe('20');
     expect(mockedCreateProgramInstance).not.toHaveBeenCalled();
+    expect(screen.getByText('Check the default weight before starting.')).toBeTruthy();
+    fireEvent.changeText(input, '20,0');
+    expect(screen.getByText('Check the default weight before starting.')).toBeTruthy();
     fireEvent.changeText(input, '82,5');
+    expect(screen.queryByText('Check the default weight before starting.')).toBeNull();
+    expect(screen.getByText(/Custom ·/)).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Start program' }));
 
     await waitFor(() =>

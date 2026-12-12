@@ -20,7 +20,7 @@ export function LoadRecommendation({
 
   const name =
     exerciseName ??
-    (insight.exerciseId === null ? null : insightSeriesLabel(insight.exerciseId)) ??
+    (insight.exerciseId === null ? null : insightSeriesLabel(t, insight.exerciseId)) ??
     t('insights.load_rec.default_exercise');
   const confidencePct = Math.round(payload.confidence * 100);
   const isML = payload.method === 'logistic_regression';

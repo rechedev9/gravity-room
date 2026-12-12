@@ -26,21 +26,16 @@ import { ProgramOverview } from '@/features/program-view/program-overview';
 import { ProgramAboutSection } from '@/features/program-view/program-about-section';
 import { DayNavigator } from '@/features/program-view/day-navigator';
 import { CalendarNavigator } from '@/features/program-view/calendar-navigator';
-import { DayView } from '@/features/program-view/day-view';
-import { DetailedDayView } from '@/features/program-view/detailed-day-view';
+import { SampleWorkout } from './sample-workout';
 import { ToastContainer } from '@/components/toast';
 import { ZoneHint } from '@/features/home/zone-hint';
 
-// ---------------------------------------------------------------------------
 // Constants
-// ---------------------------------------------------------------------------
 
 const CURRENT_DAY_INDEX = 0;
 const STALE_TIME_MS = 5 * 60 * 1000;
 
-// ---------------------------------------------------------------------------
 // Loading skeleton
-// ---------------------------------------------------------------------------
 
 function PreviewSkeleton(): ReactNode {
   return (
@@ -56,9 +51,7 @@ function PreviewSkeleton(): ReactNode {
   );
 }
 
-// ---------------------------------------------------------------------------
 // Error state
-// ---------------------------------------------------------------------------
 
 function PreviewError({ onRetry }: { readonly onRetry: () => void }): ReactNode {
   const { t } = useTranslation();
@@ -82,9 +75,7 @@ function PreviewError({ onRetry }: { readonly onRetry: () => void }): ReactNode 
   );
 }
 
-// ---------------------------------------------------------------------------
 // Auth-aware CTA components
-// ---------------------------------------------------------------------------
 
 function PreviewCtaUnauthenticated(): ReactNode {
   const { t } = useTranslation();
@@ -125,9 +116,7 @@ function PreviewCtaActiveWarning(): ReactNode {
   );
 }
 
-// ---------------------------------------------------------------------------
 // Header CTA (adapts to auth state)
-// ---------------------------------------------------------------------------
 
 interface HeaderCtaProps {
   readonly user: { readonly id: string } | null;
@@ -169,13 +158,15 @@ function HeaderCta({
   );
 }
 
-// ---------------------------------------------------------------------------
 // Main component
-// ---------------------------------------------------------------------------
 
 export function ProgramPreviewPage(): ReactNode {
-  const { t, i18n } = useTranslation();
   const { programId } = useParams({ from: '/programs/$programId' });
+  return <ProgramPreview key={programId} programId={programId} />;
+}
+
+function ProgramPreview({ programId }: { readonly programId: string }): ReactNode {
+  const { t, i18n } = useTranslation();
 
   const { definition, rows, isLoading, isError } = useProgramPreview(programId);
   const { user, loading: authLoading } = useAuth();
@@ -194,11 +185,8 @@ export function ProgramPreviewPage(): ReactNode {
   const [selectedDayIndex, setSelectedDayIndex] = useState<number>(0);
   const [viewMode, setViewMode] = useState<ViewMode>(() => getViewPreference());
 
-  // Resolve head meta from translation keys as soon as the route params are known.
-  // The catalog API may still be in flight (or be intercepted by prerender) — title
-  // and description must land in the prerendered HTML regardless, so we don't depend
-  // on `definition` for them. localizedProgramName falls back to '' when the key is
-  // missing (unknown program id); useProgramHead treats undefined/empty as "skip".
+  // Resolve translated metadata before the catalog loads so prerender includes it.
+  // useProgramHead skips empty translations for unknown IDs.
   const translatedName = localizedProgramName(t, programId, '');
   const translatedDescription = localizedProgramDescription(t, programId, '');
   const headName = translatedName !== '' ? translatedName : undefined;
@@ -223,15 +211,7 @@ export function ProgramPreviewPage(): ReactNode {
   // Build program summary when definition is available
   const summary = definition !== undefined ? buildProgramSummary(definition, t) : null;
 
-  // ---------------------------------------------------------------------------
-  // Interaction stubs — preview is read-only, interactions prompt signup/login
-  // ---------------------------------------------------------------------------
-
-  const noopHandler = (): void => {};
-
-  // ---------------------------------------------------------------------------
   // Navigation handlers
-  // ---------------------------------------------------------------------------
 
   const handlePrevDay = (): void => {
     setSelectedDayIndex((prev) => Math.max(0, prev - 1));
@@ -250,9 +230,7 @@ export function ProgramPreviewPage(): ReactNode {
     setSelectedDayIndex(Math.min(Math.max(0, index), rows.length - 1));
   };
 
-  // ---------------------------------------------------------------------------
   // View toggle
-  // ---------------------------------------------------------------------------
 
   const handleToggleView = (): void => {
     const next: ViewMode = viewMode === 'detailed' ? 'compact' : 'detailed';
@@ -260,17 +238,13 @@ export function ProgramPreviewPage(): ReactNode {
     saveViewPreference(next);
   };
 
-  // ---------------------------------------------------------------------------
   // Retry handler for error state
-  // ---------------------------------------------------------------------------
 
   const handleRetry = (): void => {
     window.location.reload();
   };
 
-  // ---------------------------------------------------------------------------
   // Render
-  // ---------------------------------------------------------------------------
 
   if (isLoading) {
     return (
@@ -334,6 +308,12 @@ export function ProgramPreviewPage(): ReactNode {
       <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6">
         <h1 className="font-display text-2xl sm:text-3xl tracking-wide text-title mb-4">{name}</h1>
 
+        <a
+          href="#sample-workout"
+          className="mb-3 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-accent underline underline-offset-4"
+        >
+          {t('catalog.program_preview.jump_to_sample')} <span aria-hidden="true">↓</span>
+        </a>
         <ZoneHint zone="preview" className="mb-4" />
 
         {/* Program info — expanded by default */}
@@ -352,14 +332,27 @@ export function ProgramPreviewPage(): ReactNode {
         />
 
         {/* Program overview — auto-generated explanatory section */}
-        {summary !== null && <ProgramOverview summary={summary} programName={name} />}
+        {summary !== null && (
+          <ProgramOverview
+            summary={summary}
+            programName={name}
+            selectedDayIndex={selectedDayIndex}
+            onSelectDay={handleSelectDay}
+          />
+        )}
 
         {/* Interactive sample workout */}
-        <section className="mb-2" aria-label={t('catalog.program_preview.sample_workout')}>
+        <section
+          id="sample-workout"
+          tabIndex={-1}
+          className="mb-2 scroll-mt-20"
+          aria-label={t('catalog.program_preview.sample_workout')}
+        >
           <h2 className="mb-3 font-display text-sm uppercase tracking-wide text-title">
             {t('catalog.program_preview.sample_workout')}
           </h2>
 
+          <p className="mb-4 text-sm text-muted">{t('catalog.program_preview.read_only')}</p>
           <DayNavigator
             selectedDayIndex={selectedDayIndex}
             totalDays={totalWorkouts}
@@ -402,28 +395,7 @@ export function ProgramPreviewPage(): ReactNode {
           </div>
 
           {/* Workout view */}
-          {selectedWorkout &&
-            (viewMode === 'detailed' ? (
-              <DetailedDayView
-                workout={selectedWorkout}
-                isCurrent={true}
-                onMark={noopHandler}
-                onUndo={noopHandler}
-                onSetAmrapReps={noopHandler}
-                onSetRpe={noopHandler}
-                onSetTap={noopHandler}
-              />
-            ) : (
-              <DayView
-                workout={selectedWorkout}
-                isCurrent={true}
-                onMark={noopHandler}
-                onUndo={noopHandler}
-                onSetAmrapReps={noopHandler}
-                onSetRpe={noopHandler}
-                onSetTap={noopHandler}
-              />
-            ))}
+          {selectedWorkout && <SampleWorkout workout={selectedWorkout} mode={viewMode} />}
         </section>
 
         {/* Per-program FAQ — visible Q&A + FAQPage JSON-LD for AI/search extraction */}
