@@ -199,6 +199,10 @@
       "cta_signup_prompt": "Crea una cuenta para registrar tu progreso",
       "cta_go_home": "Ir a Inicio",
       "cta_active_warning": "Finaliza tu programa actual antes de iniciar uno nuevo.",
+      "jump_to_sample": "Ver ejemplo de entrenamiento",
+      "read_only": "Explora los días y las series de ejemplo. Inicia el programa para registrar tus entrenamientos.",
+      "set": "Serie",
+      "load": "Carga",
       "sample_workout": "Ejemplo de entrenamiento"
     },
     "active_card": {

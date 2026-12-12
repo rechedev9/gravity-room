@@ -199,6 +199,10 @@
       "cta_signup_prompt": "Create an account to log your progress",
       "cta_go_home": "Go to Home",
       "cta_active_warning": "Finish your current program before starting a new one.",
+      "jump_to_sample": "View sample workout",
+      "read_only": "Browse sample days and sets. Start the program to log your workouts.",
+      "set": "Set",
+      "load": "Load",
       "sample_workout": "Sample workout"
     },
     "active_card": {

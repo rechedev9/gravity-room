@@ -20,7 +20,7 @@ export function PlateauAlert({ insight, exerciseName }: PlateauAlertProps): Reac
 
   const name =
     exerciseName ??
-    (insight.exerciseId === null ? null : insightSeriesLabel(insight.exerciseId)) ??
+    (insight.exerciseId === null ? null : insightSeriesLabel(t, insight.exerciseId)) ??
     t('insights.plateau.default_exercise');
   const confidencePct = Math.round(payload.confidence * 100);
 

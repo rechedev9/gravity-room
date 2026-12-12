@@ -1,12 +1,7 @@
-import { Fragment } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type {
-  ResultValue,
-  GenericWorkoutRow,
-  GenericSlotRow,
-  SetLogEntry,
-} from '@gzclp/domain/types';
+import type { ResultValue, GenericWorkoutRow, SetLogEntry } from '@gzclp/domain/types';
+import { PrescriptionScheme } from './prescription-scheme';
 import { SetIndicators } from './set-indicators';
 import { SlotCardShell } from './slot-card-shell';
 import { SlotResultFooter } from './slot-result-footer';
@@ -47,34 +42,6 @@ export interface DayViewProps {
   readonly isSlotLogging?: SlotActions['isSlotLogging'];
 }
 
-/** Render prescription ladder: warm-ups -> working set separated by | */
-function renderPrescriptionScheme(slot: GenericSlotRow): ReactNode {
-  const prescriptions = slot.prescriptions;
-  if (prescriptions === undefined || prescriptions.length === 0) {
-    return null;
-  }
-
-  const warmups = prescriptions.slice(0, -1);
-  const workingSet = prescriptions[prescriptions.length - 1];
-
-  return (
-    <div className="text-xs leading-relaxed">
-      {warmups.map((entry, i) => (
-        <Fragment key={i}>
-          {i > 0 && <span className="text-muted mx-0.5">{'\u2192'}</span>}
-          <span className="text-muted">
-            {`${entry.percent}%\u00d7${slot.complexReps ?? entry.reps}`}
-          </span>
-        </Fragment>
-      ))}
-      {warmups.length > 0 && <span className="text-muted mx-1">|</span>}
-      <span className="font-bold text-main">
-        {`${workingSet.percent}%\u00d7${slot.complexReps ?? workingSet.reps}\u00d7${workingSet.sets}`}
-      </span>
-    </div>
-  );
-}
-
 export function DayView({
   workout,
   isCurrent,
@@ -101,7 +68,7 @@ export function DayView({
 
         return (
           <SlotCardShell key={slot.slotId} slot={slot} focal={slot.slotId === nextSlotId}>
-            {hasPrescriptions && renderPrescriptionScheme(slot)}
+            {hasPrescriptions && <PrescriptionScheme slot={slot} />}
 
             {/* Set indicators (standard slots only, not prescription/GPP) */}
             {!hasPrescriptions && !isGpp && (

@@ -340,6 +340,11 @@
     "retry_label": "Retry syncing saved changes"
   },
   "starting_weights": {
+    "default_label": "Default",
+    "edited_label": "Custom",
+    "default_hint": "Program default. You can change it.",
+    "defaults_one": "Check the default weight before starting.",
+    "defaults_other": "Check the {{count}} default weights before starting.",
     "title": "Starting weights · {{name}}",
     "intro": "Enter the weight you lift today for each movement. The program builds every session from these numbers.",
     "hint": "Min {{min}} kg · steps of {{step}} kg",

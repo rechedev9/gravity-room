@@ -26,7 +26,6 @@ import { HomeHeader } from './home-header';
 import { HomeEmptyState } from './home-empty-state';
 import { HomeGuestResume } from './home-guest-resume';
 import { HomeMentorWidget } from './home-mentor-widget';
-import { ZoneHint } from './zone-hint';
 import { getHomeDashboardLayout, HOME_SPLIT_MIN_SESSIONS } from './home-dashboard-layout';
 import { EarlyHistoryCard } from './early-history-card';
 
@@ -61,24 +60,16 @@ export function HomePage(): React.ReactNode {
     queryKey: queryKeys.programs.all,
     queryFn: fetchPrograms,
     enabled: user !== null && !isGuest,
-    // Rely on the global 5m staleTime + mutation invalidations (use-program-
-    // mutations). Forcing refetchOnMount stampeded GETs on every home↔tracker
-    // bounce; live streak/session widgets read the detail cache via
-    // useDashboardData, which mutations already patch/invalidate.
+    // Mutations refresh the detail cache. Refetching on every return from the tracker duplicates GETs.
   });
 
   const activeProgram = programsQuery.data?.find((p) => p.status === 'active') ?? null;
   const mentorTips = getMentorTips(t);
 
-  // Real training data for the active program (hero next-set, recent sessions,
-  // PR road, streak/session KPIs, heatmap). Queries are disabled when there is
-  // no active program. All widgets share this one live source so the streak
-  // block, the heatmap and the recent-activity list can never disagree.
+  // All dashboard widgets share the active program query, disabled when there is no active plan.
   const dashboard = useDashboardData(activeProgram);
 
-  // Workout dates + KPIs come from the SAME live program data as recent
-  // activity (see use-dashboard-data), never from the cron-lagged frequency
-  // insight that used to leave a freshly-logged session invisible here.
+  // Use live workout dates so recent sessions appear before the next analytics refresh.
   const heatmapWorkouts = useMemo(
     () => dashboard.workoutDates.map((d) => ({ completedAt: d })),
     [dashboard.workoutDates]
@@ -103,10 +94,7 @@ export function HomePage(): React.ReactNode {
   // a lift climbing toward a new PR).
   const prRoad = usePrRoad(dashboard.liftHistory);
 
-  // Guests persist a single in-progress program in localStorage (see
-  // lib/guest-storage.ts). If one exists, offer a direct "continue" hero back
-  // into the tracker instead of the generic guest empty state. Memoized:
-  // localStorage + JSON.parse must not run on every render.
+  // Read guest progress once to resume the local program without parsing storage on each render.
   const header = (
     <HomeHeader
       userName={user?.name ?? null}
@@ -142,9 +130,7 @@ export function HomePage(): React.ReactNode {
     );
   }
 
-  // A failed fetch must never masquerade as an empty/day-one dashboard: for a
-  // user with real history that is indistinguishable from data loss. Matches
-  // the error-with-retry convention of programs-page.tsx.
+  // Show a retry on fetch failure so a missing response never looks like lost history.
   if (programsQuery.isError || dashboard.isError) {
     return (
       <div className="min-h-dvh bg-body">
@@ -177,10 +163,7 @@ export function HomePage(): React.ReactNode {
     );
   }
 
-  // Adapt ProgramSummary → ProgramInstance shape for NextSetHero. The hero
-  // extras (nextSet / nextWorkout / lastSet / results) come from the active
-  // program's logged sets; when none exist they are absent and the hero renders
-  // its day-one state.
+  // The hero uses the day-one layout when logged sets are absent.
   const programInstance: ProgramInstance = {
     id: activeProgram.id,
     programId: activeProgram.programId,
@@ -196,12 +179,7 @@ export function HomePage(): React.ReactNode {
     <div className="min-h-dvh bg-body">
       {header}
       <DashboardShell
-        mentor={
-          <>
-            <HomeMentorWidget />
-            <ZoneHint zone="home" />
-          </>
-        }
+        mentor={<HomeMentorWidget />}
         hero={<NextSetHero programInstance={programInstance} />}
         // Pristine users already get the day-one message + CTA from the hero
         // above; a second card here would just repeat it with no way out.

@@ -12,6 +12,7 @@ export interface SlotCardShellProps {
   readonly slot: GenericSlotRow;
   /** The lift to do next: it gets the gold hairline, like the mobile focal card. */
   readonly focal?: boolean;
+  readonly preview?: boolean;
   readonly testId?: string;
   readonly ariaLabel?: string;
   readonly children?: ReactNode;
@@ -26,14 +27,11 @@ export function slotScheme(slot: GenericSlotRow): string {
   return `${sets}×${reps}${range}${slot.isAmrap ? '+' : ''}`;
 }
 
-/**
- * Card of one lift, shared by every tracker view and the program preview. Mirrors the mobile
- * slot card: icon tile, exercise name, mono line with tier, scheme and load, and a mono status
- * label on the right. The caller renders the set rows or actions as `children`.
- */
+/** Tracker and preview share the lift header. Callers supply set rows or actions. */
 export function SlotCardShell({
   slot,
   focal = false,
+  preview = false,
   testId,
   ariaLabel,
   children,
@@ -88,7 +86,14 @@ export function SlotCardShell({
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <h3 className="type-title min-w-0 truncate leading-6 text-title">{exerciseLabel}</h3>
+            <h3
+              className={cn(
+                'type-title min-w-0 leading-6 text-title',
+                preview ? 'break-words' : 'truncate'
+              )}
+            >
+              {exerciseLabel}
+            </h3>
             {showStage && <StageTag stage={slot.stage} size="sm" />}
           </div>
           <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2 font-mono text-[13px] text-label tabular-nums">
@@ -109,15 +114,17 @@ export function SlotCardShell({
             )}
           </p>
         </div>
-        <span
-          data-testid="slot-status"
-          className={cn(
-            'w-[5.25rem] shrink-0 text-right font-mono text-[10px] font-bold uppercase leading-[1.4] tracking-[0.14em]',
-            status.tone
-          )}
-        >
-          {status.label}
-        </span>
+        {!preview && (
+          <span
+            data-testid="slot-status"
+            className={cn(
+              'w-[5.25rem] shrink-0 text-right font-mono text-[10px] font-bold uppercase leading-[1.4] tracking-[0.14em]',
+              status.tone
+            )}
+          >
+            {status.label}
+          </span>
+        )}
       </div>
 
       {slot.notes !== undefined && <p className="text-xs text-muted">{slot.notes}</p>}

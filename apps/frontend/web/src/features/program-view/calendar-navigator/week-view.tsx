@@ -4,9 +4,7 @@ import type { GenericWorkoutRow } from '@gzclp/domain/types';
 import { clamp, resolveTileState, totalWeeks, weekIndexForDay } from './shared';
 import type { TileState } from './shared';
 
-// ---------------------------------------------------------------------------
 // DayTile
-// ---------------------------------------------------------------------------
 
 const TILE_STATE_CLASSES: Record<TileState, string> = {
   selected: 'bg-accent text-bg border-2 border-accent font-bold',
@@ -59,9 +57,7 @@ function DayTile({ row, state, onSelect }: DayTileProps): ReactNode {
   );
 }
 
-// ---------------------------------------------------------------------------
 // WeekView — compact week selector + active week grid
-// ---------------------------------------------------------------------------
 
 interface WeekViewProps {
   rows: readonly GenericWorkoutRow[];
@@ -84,58 +80,18 @@ export function WeekView({
 }: WeekViewProps): ReactNode {
   const { t } = useTranslation();
   const safeWpw = Math.max(1, workoutsPerWeek);
-  const numWeeks = totalWeeks(rows.length, safeWpw);
   const activeWeek = weekIndexForDay(clamp(selectedDayIndex, 0, rows.length - 1), safeWpw);
-  const weekChips = Array.from({ length: numWeeks }, (_, i) => i);
   const weekStart = activeWeek * safeWpw;
   const weekRows = rows.slice(weekStart, weekStart + safeWpw);
-  const selectWeek = (weekIndex: number): void => {
-    onSelectDay(clamp(weekIndex * safeWpw, 0, rows.length - 1));
-  };
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className="flex items-center gap-1.5">
-        <button
-          type="button"
-          disabled={activeWeek <= 0}
-          onClick={() => selectWeek(activeWeek - 1)}
-          aria-label={t('calendar_navigator.week_prev_aria')}
-          className="rounded-control flex h-11 w-11 items-center justify-center border border-rule bg-card text-sm font-bold text-muted transition-colors hover:border-rule-light hover:text-main disabled:cursor-not-allowed disabled:opacity-30"
-        >
-          &larr;
-        </button>
-        <select
-          value={activeWeek}
-          onChange={(event) => selectWeek(Number(event.currentTarget.value))}
-          aria-label={t('calendar_navigator.week_select_aria')}
-          className="rounded-control h-11 min-w-40 cursor-pointer border border-rule bg-card px-3 font-mono text-[11px] font-bold uppercase tracking-[0.04em] text-main focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        >
-          {weekChips.map((weekIdx) => {
-            const firstDayOfWeek = weekIdx * safeWpw + 1;
-            const lastDayOfWeek = Math.min((weekIdx + 1) * safeWpw, rows.length);
-            return (
-              <option key={weekIdx} value={weekIdx}>
-                {t('calendar_navigator.week_option', {
-                  week: weekIdx + 1,
-                  from: firstDayOfWeek,
-                  to: lastDayOfWeek,
-                })}
-              </option>
-            );
-          })}
-        </select>
-        <button
-          type="button"
-          disabled={activeWeek >= numWeeks - 1}
-          onClick={() => selectWeek(activeWeek + 1)}
-          aria-label={t('calendar_navigator.week_next_aria')}
-          className="rounded-control flex h-11 w-11 items-center justify-center border border-rule bg-card text-sm font-bold text-muted transition-colors hover:border-rule-light hover:text-main disabled:cursor-not-allowed disabled:opacity-30"
-        >
-          &rarr;
-        </button>
-      </div>
-
+      <WeekSelector
+        activeWeek={activeWeek}
+        workoutsPerWeek={safeWpw}
+        dayCount={rows.length}
+        onSelect={onSelectDay}
+      />
       {/* Week grid */}
       <div
         className="flex flex-wrap gap-2"
@@ -160,6 +116,69 @@ export function WeekView({
           );
         })}
       </div>
+    </div>
+  );
+}
+
+interface WeekSelectorProps {
+  readonly activeWeek: number;
+  readonly workoutsPerWeek: number;
+  readonly dayCount: number;
+  readonly onSelect: (day: number) => void;
+}
+
+export function WeekSelector({
+  activeWeek,
+  workoutsPerWeek,
+  dayCount,
+  onSelect,
+}: WeekSelectorProps): ReactNode {
+  const { t } = useTranslation();
+  const numWeeks = totalWeeks(dayCount, workoutsPerWeek);
+  const weekChips = Array.from({ length: numWeeks }, (_, i) => i);
+  const selectWeek = (weekIndex: number): void => {
+    onSelect(clamp(weekIndex * workoutsPerWeek, 0, dayCount - 1));
+  };
+  return (
+    <div className="flex max-w-full items-center gap-1.5">
+      <button
+        type="button"
+        disabled={activeWeek <= 0}
+        onClick={() => selectWeek(activeWeek - 1)}
+        aria-label={t('calendar_navigator.week_prev_aria')}
+        className="rounded-control flex h-11 w-11 shrink-0 items-center justify-center border border-rule bg-card text-sm font-bold text-muted transition-colors hover:border-rule-light hover:text-main disabled:cursor-not-allowed disabled:opacity-30"
+      >
+        &larr;
+      </button>
+      <select
+        value={activeWeek}
+        onChange={(event) => selectWeek(Number(event.currentTarget.value))}
+        aria-label={t('calendar_navigator.week_select_aria')}
+        className="rounded-control h-11 min-w-0 w-40 max-w-full cursor-pointer border border-rule bg-card px-3 font-mono text-[11px] font-bold uppercase tracking-[0.04em] text-main focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      >
+        {weekChips.map((weekIdx) => {
+          const firstDayOfWeek = weekIdx * workoutsPerWeek + 1;
+          const lastDayOfWeek = Math.min((weekIdx + 1) * workoutsPerWeek, dayCount);
+          return (
+            <option key={weekIdx} value={weekIdx}>
+              {t('calendar_navigator.week_option', {
+                week: weekIdx + 1,
+                from: firstDayOfWeek,
+                to: lastDayOfWeek,
+              })}
+            </option>
+          );
+        })}
+      </select>
+      <button
+        type="button"
+        disabled={activeWeek >= numWeeks - 1}
+        onClick={() => selectWeek(activeWeek + 1)}
+        aria-label={t('calendar_navigator.week_next_aria')}
+        className="rounded-control flex h-11 w-11 shrink-0 items-center justify-center border border-rule bg-card text-sm font-bold text-muted transition-colors hover:border-rule-light hover:text-main disabled:cursor-not-allowed disabled:opacity-30"
+      >
+        &rarr;
+      </button>
     </div>
   );
 }

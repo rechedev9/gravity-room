@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
-import { authenticateOnly, enterGuestMode } from './helpers/seed';
+import { authenticateOnly, enterGuestMode, seedProgram } from './helpers/seed';
+import { buildSuccessResults } from './helpers/fixtures';
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -127,3 +128,70 @@ test.describe('Phone tab bar and floating chrome', () => {
     if (bar && notice) expect(notice.y + notice.height).toBeLessThanOrEqual(bar.y + 1);
   });
 });
+
+test.describe('Small phones with an active program', () => {
+  test.use({ viewport: { width: 360, height: 640 } });
+
+  for (const completed of [0, 18]) {
+    test(`training comes before the tour after ${completed} sessions`, async ({ page }) => {
+      await seedProgram(page, { results: buildSuccessResults(completed) });
+      await page.goto('/app');
+      const start = page
+        .getByRole('link', { name: /empezar entrenamiento|continuar entrenamiento/i })
+        .first();
+      await expect(page.getByRole('button', { name: /empezar mini tutorial/i })).toBeVisible();
+      await expect(start).toBeInViewport({ ratio: 1 });
+      await expect(tabBar(page)).toBeVisible();
+      const bounds = await start.boundingBox();
+      const bar = await tabBar(page).boundingBox();
+      if (!bounds || !bar) throw new Error('Missing workout action or tab bar');
+      expect(bounds.y + bounds.height).toBeLessThanOrEqual(bar.y);
+    });
+  }
+
+  test('More offers progress and preferences before scrolling past the active plan', async ({
+    page,
+  }) => {
+    await seedProgram(page, { results: buildSuccessResults(2) });
+    await page.goto('/app');
+    await page.getByRole('button', { name: 'Cerrar lista del tour' }).click();
+    await tab(page, 'Más').click();
+    const progress = page.getByRole('link', { name: 'Tu progreso' });
+    const preferences = page.getByRole('link', { name: 'Preferencias' });
+    await expect(progress).toBeInViewport({ ratio: 1 });
+    await expect(preferences).toBeInViewport({ ratio: 1 });
+    await progress.click();
+    await expect(page.locator('#profile-progress')).toBeInViewport();
+    await preferences.click();
+    await expect(page.locator('#profile-preferences')).toBeInViewport();
+    await page.getByRole('button', { name: 'Reiniciar tour' }).click();
+    await expect(page.getByRole('button', { name: /empezar mini tutorial/i })).toBeVisible();
+  });
+});
+
+for (const language of ['es', 'en']) {
+  test(`offline notice leaves the action menu usable in ${language}`, async ({ page, context }) => {
+    await seedProgram(page);
+    await page.addInitScript(
+      (locale) => localStorage.setItem('gravity-room-locale', locale),
+      language
+    );
+    await page.goto('/app/tracker');
+    const actions = page.getByRole('button', {
+      name: language === 'es' ? 'Más acciones' : 'More actions',
+    });
+    const session = page.getByTestId('session-chrome');
+    await expect(actions).toBeVisible();
+    await expect(session).toBeVisible();
+    const before = await session.innerText();
+    await context.setOffline(true);
+    const notice = page.getByRole('alert').filter({ hasText: /sin conexión|offline/i });
+    await expect(notice).toBeVisible();
+    await actions.click();
+    await expect(page.getByRole('menuitem').first()).toBeVisible();
+    await page.keyboard.press('Escape');
+    await context.setOffline(false);
+    await expect(notice).toBeHidden();
+    await expect(session).toHaveText(before, { useInnerText: true });
+  });
+}

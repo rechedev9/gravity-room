@@ -10,20 +10,20 @@ import type {
 } from '@/lib/program-summary';
 import { Kicker } from '@/components/kicker';
 import { Tag } from '@/components/tag';
+import { WeekSelector } from './calendar-navigator/week-view';
+import { weekIndexForDay } from './calendar-navigator/shared';
 import { cn } from '@/lib/cn';
 
-// ---------------------------------------------------------------------------
 // Props
-// ---------------------------------------------------------------------------
 
 interface ProgramOverviewProps {
   readonly summary: ProgramSummary;
   readonly programName: string;
+  readonly selectedDayIndex: number;
+  readonly onSelectDay: (day: number) => void;
 }
 
-// ---------------------------------------------------------------------------
 // Tier styling
-// ---------------------------------------------------------------------------
 
 const TIER_TONE: Readonly<Record<string, 'gold' | 'default' | 'ok'>> = {
   T1: 'gold',
@@ -38,9 +38,7 @@ function tierTone(tier: string): 'gold' | 'default' | 'ok' {
   return TIER_TONE[tier] ?? 'default';
 }
 
-// ---------------------------------------------------------------------------
 // Sub-components
-// ---------------------------------------------------------------------------
 
 function TierBadge({ tier }: { readonly tier: string }): ReactNode {
   const { t } = useTranslation();
@@ -192,9 +190,7 @@ function PhaseTabs({
   );
 }
 
-// ---------------------------------------------------------------------------
 // Sections
-// ---------------------------------------------------------------------------
 
 function StatsStrip({ summary }: { readonly summary: ProgramSummary }): ReactNode {
   const { t } = useTranslation();
@@ -221,16 +217,30 @@ function StatsStrip({ summary }: { readonly summary: ProgramSummary }): ReactNod
   );
 }
 
-function DayRotationSection({ summary }: { readonly summary: ProgramSummary }): ReactNode {
+function DayRotationSection({
+  summary,
+  selectedDayIndex,
+  onSelectDay,
+}: Omit<ProgramOverviewProps, 'programName'>): ReactNode {
   const { t } = useTranslation();
   const [phaseIndex, setPhaseIndex] = useState(0);
 
   const phases = summary.dayPhases;
   const safeIndex = Math.min(phaseIndex, Math.max(0, phases.length - 1));
   const activeGroup = phases[safeIndex];
-  const visibleDays = summary.hasPhases ? (activeGroup?.days ?? summary.days) : summary.days;
+  // Page long, fully enumerated schedules. Short repeating rotations and phase tabs
+  // describe a template, not one row per workout, and keep their original layout.
+  const paginate =
+    !summary.hasPhases && summary.days.length === summary.totalWorkouts && summary.days.length > 7;
+  const week = weekIndexForDay(selectedDayIndex, summary.workoutsPerWeek);
+  const start = week * summary.workoutsPerWeek;
+  const visibleDays = paginate
+    ? summary.days.slice(start, start + summary.workoutsPerWeek)
+    : summary.hasPhases
+      ? (activeGroup?.days ?? summary.days)
+      : summary.days;
 
-  let baseIndexOffset = 0;
+  let baseIndexOffset = paginate ? start : 0;
   if (summary.hasPhases) {
     for (let i = 0; i < safeIndex; i += 1) {
       baseIndexOffset += phases[i]?.days.length ?? 0;
@@ -240,6 +250,16 @@ function DayRotationSection({ summary }: { readonly summary: ProgramSummary }): 
   return (
     <div>
       <Kicker className="mb-3">{t('program_overview.day_structure')}</Kicker>
+      {paginate && (
+        <div className="mb-4">
+          <WeekSelector
+            activeWeek={week}
+            dayCount={summary.days.length}
+            workoutsPerWeek={summary.workoutsPerWeek}
+            onSelect={onSelectDay}
+          />
+        </div>
+      )}
       {summary.hasPhases ? (
         <PhaseTabs phases={phases} activeIndex={safeIndex} onChange={setPhaseIndex} />
       ) : null}
@@ -338,11 +358,14 @@ function StagesSummarySection({ summary }: { readonly summary: ProgramSummary })
   );
 }
 
-// ---------------------------------------------------------------------------
 // Main component
-// ---------------------------------------------------------------------------
 
-export function ProgramOverview({ summary, programName }: ProgramOverviewProps): ReactNode {
+export function ProgramOverview({
+  summary,
+  programName,
+  selectedDayIndex,
+  onSelectDay,
+}: ProgramOverviewProps): ReactNode {
   const { t } = useTranslation();
   return (
     <section
@@ -357,7 +380,11 @@ export function ProgramOverview({ summary, programName }: ProgramOverviewProps):
 
       <div className="space-y-7 px-4 py-5 sm:px-5">
         <StatsStrip summary={summary} />
-        <DayRotationSection summary={summary} />
+        <DayRotationSection
+          summary={summary}
+          selectedDayIndex={selectedDayIndex}
+          onSelectDay={onSelectDay}
+        />
         <ExerciseListSection summary={summary} />
         <ProgressionRulesSection summary={summary} />
         <StagesSummarySection summary={summary} />

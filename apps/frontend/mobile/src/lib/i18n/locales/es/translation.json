@@ -340,6 +340,11 @@
     "retry_label": "Reintentar la sincronización de cambios guardados"
   },
   "starting_weights": {
+    "default_label": "Predeterminado",
+    "edited_label": "Personalizado",
+    "default_hint": "Valor predeterminado del programa. Puedes cambiarlo.",
+    "defaults_one": "Revisa el peso predeterminado antes de empezar.",
+    "defaults_other": "Revisa los {{count}} pesos predeterminados antes de empezar.",
     "title": "Pesos iniciales · {{name}}",
     "intro": "Indica el peso que levantas hoy en cada movimiento. El programa construye todas las sesiones a partir de estos números.",
     "hint": "Mín. {{min}} kg · saltos de {{step}} kg",

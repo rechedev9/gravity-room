@@ -37,6 +37,7 @@ import { ProfileShortcuts } from './profile-shortcuts';
 import { ProfileBadges } from './profile-badges';
 import { ProfileStatsGrid } from './profile-stats-grid';
 import { ProfileHistory } from './profile-history';
+import { clearTourState } from '@/features/home/mentor-tour-storage';
 import { ZoneHint } from '@/features/home/zone-hint';
 
 // Recharts lands in its own 387 kB chunk; keep it off the profile-route preload
@@ -291,6 +292,39 @@ export function ProfilePage(): React.ReactNode {
           title={t('profile.page.heading')}
         />
 
+        {hasProgress && profileData && activeProgramName && (
+          <ProfileBanner
+            profileData={profileData}
+            activeProgramName={activeProgramName}
+            isActive={isActive}
+            activeProgram={activeProgram}
+            allPrograms={allPrograms}
+            effectiveInstanceId={effectiveInstanceId}
+            onSelectInstance={setSelectedInstanceId}
+          />
+        )}
+
+        <div className="flex flex-col gap-1 lg:hidden mb-5">
+          <div className="flex flex-wrap items-center gap-x-4">
+            <Kicker className="mr-auto">{t('profile.more.shortcuts')}</Kicker>
+            {hasProgress && (
+              <a
+                className="inline-flex min-h-11 items-center text-sm text-accent hover:underline"
+                href="#profile-progress"
+              >
+                {t('profile.more.progress')}
+              </a>
+            )}
+            <a
+              className="inline-flex min-h-11 items-center text-sm text-accent hover:underline"
+              href="#profile-preferences"
+            >
+              {t('profile.more.preferences')}
+            </a>
+          </div>
+          <ProfileShortcuts isGuest={isGuest} />
+        </div>
+
         <ZoneHint zone="profile" className="mb-6" />
 
         {isGuest && <GuestBanner className="mb-4" />}
@@ -312,14 +346,25 @@ export function ProfilePage(): React.ReactNode {
             </div>
           )}
 
-          <div className="flex flex-col gap-3 lg:col-start-2 lg:row-span-3 lg:row-start-1">
+          <div
+            id="profile-preferences"
+            tabIndex={-1}
+            className="scroll-mt-5 flex flex-col gap-3 lg:col-start-2 lg:row-span-3 lg:row-start-1"
+          >
             <Kicker>{t('profile.more.preferences')}</Kicker>
             <ProfilePreferences unit={unit} onToggleUnit={toggleUnit} />
-          </div>
-
-          <div className="flex flex-col gap-3 lg:hidden">
-            <Kicker>{t('profile.more.shortcuts')}</Kicker>
-            <ProfileShortcuts isGuest={isGuest} />
+            {hasProgress && allPrograms.some((program) => program.status === 'active') && (
+              <button
+                type="button"
+                className="min-h-11 self-start text-sm text-muted underline underline-offset-4 hover:text-main"
+                onClick={() => {
+                  clearTourState();
+                  void navigate({ to: '/app' });
+                }}
+              >
+                {t('mentor_tour.checklist.repeat')}
+              </button>
+            )}
           </div>
 
           <div className="flex flex-col gap-2 lg:col-start-1 lg:row-start-2">
@@ -347,20 +392,8 @@ export function ProfilePage(): React.ReactNode {
         </div>
 
         {hasProgress && (
-          <section className="mt-10">
+          <section id="profile-progress" tabIndex={-1} className="mt-10 scroll-mt-5">
             <Kicker className="mb-4">{t('profile.more.progress')}</Kicker>
-
-            {profileData && activeProgramName && (
-              <ProfileBanner
-                profileData={profileData}
-                activeProgramName={activeProgramName}
-                isActive={isActive}
-                activeProgram={activeProgram}
-                allPrograms={allPrograms}
-                effectiveInstanceId={effectiveInstanceId}
-                onSelectInstance={setSelectedInstanceId}
-              />
-            )}
 
             {!profileData && (
               <div className="bg-card rounded-card border border-rule p-8 sm:p-12 text-center card">

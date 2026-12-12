@@ -28,7 +28,8 @@ describe('DashboardShell', () => {
       />
     );
 
-    const labels = ['MENTOR', 'HERO', 'KPI', 'GUIDE', 'HEATMAP', 'SPLIT', 'RECENT'];
+    expect(screen.getByText('HERO')).toAppearBefore(screen.getByText('MENTOR'));
+    const labels = ['HERO', 'MENTOR', 'KPI', 'GUIDE', 'HEATMAP', 'SPLIT', 'RECENT'];
     for (const label of labels) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
