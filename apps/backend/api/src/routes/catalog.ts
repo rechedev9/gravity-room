@@ -73,6 +73,9 @@ function validatePreviewConfig(
   }
 }
 
+/** A definition can break many rules at once: the answer names the first ones. */
+const MAX_REPORTED_ISSUES = 20;
+
 export const catalogRoutes = new Elysia({ prefix: '/catalog' })
   .use(requestLogger)
 
@@ -93,7 +96,7 @@ export const catalogRoutes = new Elysia({ prefix: '/catalog' })
           if (!parseResult.success) {
             throw new ApiError(
               422,
-              `Invalid program definition: ${parseResult.error.message}`,
+              `Invalid program definition: ${JSON.stringify(parseResult.error.issues.slice(0, MAX_REPORTED_ISSUES), null, 2)}`,
               'VALIDATION_ERROR'
             );
           }

@@ -409,6 +409,20 @@ describe('POST /catalog/preview', () => {
     expect(mockPreviewDefinition).not.toHaveBeenCalled();
   });
 
+  it('names at most 20 problems of an invalid definition', async () => {
+    const token = await makeValidJwt('user-1');
+    const res = await postPreview(
+      { definition: { ...VALID_DEFINITION_PAYLOAD, configFields: Array(50).fill({}) } },
+      { Authorization: `Bearer ${token}` }
+    );
+
+    expect(res.status).toBe(422);
+    const { error }: { error: string } = await res.json();
+    const issues: unknown = JSON.parse(error.replace('Invalid program definition: ', ''));
+    expect(issues).toHaveLength(20);
+    expect(mockPreviewDefinition).not.toHaveBeenCalled();
+  });
+
   it('previews a config whose values match the definition fields', async () => {
     const token = await makeValidJwt('user-1');
     const config = { squat: 100, rounding: '2.5' };
